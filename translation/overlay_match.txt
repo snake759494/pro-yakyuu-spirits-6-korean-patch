@@ -298,3 +298,4 @@ MTMAN.OVL:acf0|중간 수비를 취합니다.
 MTMAN.OVL:ad10|전진 수비를 취합니다.
 MTMAN.OVL:ad30|외야 전진 수비입니다.
 MTMAN.OVL:ad50|팀 방침을 따릅니다.
+MATCH.OVL:ccc98|제%d호

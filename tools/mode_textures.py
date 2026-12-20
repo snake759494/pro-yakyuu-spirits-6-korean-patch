@@ -169,7 +169,7 @@ def labels():
     add('PNDAILY','TEX02',(27,27,55,54),'월',20);add('PNDAILY','TEX02',(56,27,84,54),'일',20)
     for i,k in enumerate(['이동일','히로시마','도쿄','요코하마','나고야','니시노미야','고베','지바','도코로자와','후쿠오카','오사카','삿포로','야마가타','시코쿠','센다이']):add('PNDAILY07','TEX01',(46,103+i*26,119,130+i*26),k,22)
     for i,k in enumerate(['인터리그','2군 인터리그','올스타전','퓨처스 올스타전','CS 1스테이지','CS 2스테이지','일본 시리즈','2군 일본선수권','아시아 시리즈']):add('PNDAYRES','TEX00',(51 if i<8 else 112,85+i*40,244 if i<8 else 272,121+i*40),k,23)
-    add('PNEXPRES','TEX00',(4,95,128,128),'팀 경험치',22,False)
+    add('PNEXPRES','TEX00',(4,100,128,128),'팀 경험치',22,False)
     add('PNORDER','TEX00',(3,31,91,56),'오늘 선발',17,False,(4,34))
     for i,k in enumerate(['선발','선발','중계','중계','마무리','마무리']):
         add('PNORDER','TEX00',(141,1+i*28,177,26+i*28),k,15,False,(143,3+i*28));add('PNORDER','TEX00',(178,1+i*28,197,26+i*28),'우' if i%2==0 else '좌',17)
@@ -208,7 +208,7 @@ def labels():
     for i,k in enumerate(['선발','2번','3번','4번','5번','6번','7번','8번','9번','투수','타자']):add('REPBULLPEN','TEX02',(46,i*20,90,i*20+20),k,16,False,(47,2+i*20))
     for i,k in enumerate(['투','포','1','2','3','유','좌','중','우','지','타']):add('REPBULLPEN','TEX02',(91,i*20,111,i*20+20),k,15,False,(93,2+i*20))
     for i,k in enumerate(['1주','2주','3주']):add('REPBULLPEN','TEX02',(0,179+i*20,40,199+i*20),k,15,False,(2,181+i*20))
-    add('UTYJMN','TEX02',(0,0,34,16),'대좌',13,True);add('UTYJMN','TEX02',(0,16,34,32),'대우',13,True)
+    add('UTYJMN','TEX02',(0,0,34,16),'대좌',13,True,(2,8));add('UTYJMN','TEX02',(0,16,34,32),'대우',13,True,(2,24))
     for i,k in enumerate(['COM 대전','필드 플레이','2인 대전','협력 플레이']):add('UTYOPT','TEX00',(48,8+i*39,174,37+i*39),k,23)
     for i,k in enumerate(['선수 능력 데이터','암호 입력','선수 복사','팀 복사','사운드 설정','데이터 로드','데이터 저장']):add('UTYTOP','TEX01',(0,i*36,171,i*36+35),k,25)
     add('UTYTOP','TEX01',(178,214,344,252),'옵션 설정',27)
@@ -293,6 +293,10 @@ def labels():
     out.extend(legacy_labels())
     from event_picture_labels import labels as picture_labels
     out.extend(picture_labels())
+    from extra_labels import labels as extra
+    out.extend(extra())
+    from ads_labels import labels as ads
+    out.extend(ads())
     return out
 
 def apply(replacement):

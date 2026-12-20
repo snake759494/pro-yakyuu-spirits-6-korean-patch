@@ -13,11 +13,11 @@ MAIN=[
  ((119,37,202,56),'스피리츠',16,True),((0,56,117,75),'홈런 경쟁',16,True),
  ((0,75,117,93),'유틸리티',16,True),((0,93,110,111),'스피리츠 입문',16,True),
  ((119,91,203,110),'스타덤',16,True),
- ((216,0,266,25),'대전',23,False),((267,0,438,25),'페넌트 레이스',23,False),
- ((216,25,335,49),'스피리츠',23,False),((336,25,485,49),'트레이닝',23,False),
- ((216,49,314,73),'처음부터',23,False),((315,49,410,73),'이어하기',23,False),
- ((216,73,386,98),'유틸리티',23,False),((387,73,510,98),'스타덤',23,False),
- ((216,98,360,123),'VP 상점',23,False),((361,98,510,123),'스피리츠 입문',23,False),
+ ((216,0,266,23),'대전',23,False),((267,0,438,23),'페넌트 레이스',23,False),
+ ((216,24,335,47),'스피리츠',23,False),((336,24,485,47),'트레이닝',23,False),
+ ((216,48,314,72),'처음부터',23,False),((315,48,410,72),'이어하기',23,False),
+ ((216,72,386,96),'유틸리티',23,False),((387,72,510,96),'스타덤',23,False),
+ ((216,97,360,122),'VP 상점',23,False),((361,97,510,122),'스피리츠 입문',23,False),
  ((0,110,172,133),'홈런 경쟁',22,False),
 ]
 WBC=[((0,90,166,135),'챔피언십',24,True),((0,136,166,182),'대전',24,True),((0,182,166,228),'유틸리티',24,True),
@@ -41,8 +41,11 @@ def palette(pal):
     p[:,3]=np.minimum(p[:,3].astype(np.uint16)*2,255)
     return p
 
+def level0(tex):
+    w,h=struct.unpack_from('<HH',tex,112);return 160+(w*h if tex[116]==19 else w*h//2)
+
 def indices(tex):
-    w,h=struct.unpack_from('<HH',tex,112);a=np.frombuffer(tex[160:],np.uint8)
+    w,h=struct.unpack_from('<HH',tex,112);tex=tex[:level0(tex)];a=np.frombuffer(tex[160:],np.uint8)
     if tex[116]==19:return swz.unswizzle8(tex[160:],w,h) if tex[119] else a.reshape(h,w)
     return swz.unswizzle4(tex[160:],w,h) if tex[119] else np.stack([a&15,a>>4],1).reshape(h,w)
 
@@ -51,9 +54,12 @@ def encode_indices(tex,a):
     elif tex[119]:b=swz.swizzle4(a)
     else:
         flat=a.reshape(-1);b=(flat[::2]|(flat[1::2]<<4)).tobytes()
-    assert len(b)==len(tex)-160
+    n=level0(tex);assert len(b)==n-160
     assert np.array_equal(indices(tex[:160]+b),a)
-    return tex[:160]+b
+    return tex[:160]+b+tex[n:]      # 밉맵 단계는 그대로 둔다
+
+# 점수판 팀 약칭 한 글자는 예전 방식(칸 가운데 꽉 차게)을 유지한다.
+TEAM1=set('거주히야요한라닛세오롯소쇼대센퍼서이웨중')
 
 def paint(tex,pal,labels):
     a=indices(tex).copy();p=palette(pal)
@@ -84,6 +90,8 @@ def paint(tex,pal,labels):
             mask=np.zeros(source.shape[:2],np.uint8);mask[y0:y1,x0:x1]=255
             filled=cv2.inpaint(source[:,:,:3],mask,3,cv2.INPAINT_TELEA)
             source[y0:y1,x0:x1,:3]=filled[y0:y1,x0:x1]
+            if source[:,:,3].min()<128:
+                al=cv2.inpaint(np.ascontiguousarray(source[:,:,3]),mask,3,cv2.INPAINT_TELEA);source[y0:y1,x0:x1,3]=al[y0:y1,x0:x1]
             canvas=Image.fromarray(source[y0:y1,x0:x1],'RGBA')
         elif len(item)>4 and isinstance(item[4],tuple) and item[4][0]=='rowfill':
             canvas=Image.new('RGBA',(w,h))
@@ -116,11 +124,38 @@ def paint(tex,pal,labels):
             a[y0:y1,x0:x1]=dist.argmin(axis=1).reshape(h,w).astype(np.uint8)
             continue
         stroke=1 if white else 0
+        import os
+        if os.environ.get('INKFIT','1')=='1' and white!='keep' and not (len(text)==1 and text in TEAM1):
+            import ink_fit
+            bgc=original.getpixel(item[4]) if len(item)>4 and isinstance(item[4],tuple) and len(item[4])==2 and isinstance(item[4][0],int) else None
+            _mk=None
+            if len(item)>4 and item[4]=='inpaint':
+                _o=np.asarray(original.crop((x0,y0,x1,y1))).astype(int);_c=np.asarray(canvas).astype(int)
+                _mk=((np.abs(_o[:,:,:3]-_c[:,:,:3]).sum(2)>90)&(_o[:,:,3]>100))|(np.abs(_o[:,:,3]-_c[:,:,3])>100)
+                _mk=np.asarray(Image.fromarray((_mk*255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3)))>0
+            m=ink_fit.measure(original.crop((x0,y0,x1,y1)),bgc,_mk)
+            _log=os.environ.get('INKLOG')
+            if _log:
+                import json as _j;open(_log,'a',encoding='utf8').write(_j.dumps({'t':text,'r':[x0,y0,x1,y1],'m':None if not m else {k:(list(v) if isinstance(v,tuple) else v) for k,v in m.items() if k in('box','lines','align','fill','out','stroke')},'w':str(white)},ensure_ascii=False,default=str)+chr(10))
+            if _log and not m:
+                _c=original.crop((x0,y0,x1,y1));_k=Image.new('RGBA',_c.size,(255,0,255,255));_k.alpha_composite(_c);_k.save(_log+'.%d.png'%sum(1 for _ in open(_log,encoding='utf8')))
+            if m:
+                # 색은 이전 판과 같게: 흰 글자+검은 테두리(1px) 또는 검은 글자. 크기·위치만 원본 잉크에 맞춘다.
+                m['fill']=(255,255,255,255) if white else (0,0,0,255);m['out']=(0,0,0,210) if white else None;m['stroke']=1 if white else 0
+                g,_,_=ink_fit.render(text,m,w-2)
+                if g.height<=h and g.width<=w:
+                    canvas.alpha_composite(g,ink_fit.place(g,m,w,h))
+                    rgba=np.asarray(canvas).reshape(-1,4).astype(np.float32)
+                    rgba[:,:3]*=rgba[:,3:4]/255
+                    dist=((rgba[:,None,:]-pv[None,:,:])**2).sum(axis=2)
+                    a[y0:y1,x0:x1]=dist.argmin(axis=1).reshape(h,w).astype(np.uint8)
+                    continue
         while True:
             font=ImageFont.truetype(str(ROOT/'NanumSquareNeo-cBd.ttf'),size)
             bb=draw.textbbox((0,0),text,font=font,stroke_width=stroke)
             if bb[2]-bb[0]<=w-2 and bb[3]-bb[1]<=h-1:break
-            size-=1;assert size>=8,(text,rect)
+            size-=1
+            if size<6:break
         x=(w-(bb[2]-bb[0]))//2-bb[0];y=(h-(bb[3]-bb[1]))//2-bb[1]
         draw.text((x,y),text,font=font,fill='white' if white else 'black',stroke_width=stroke,stroke_fill=(0,0,0,210))
         rgba=np.asarray(canvas).reshape(-1,4).astype(np.float32)
@@ -153,15 +188,15 @@ def apply(replacement):
         ('ORDERD.CHK','TEX00','PAL00',[((0,3,63,37),'후공',22,True),((64,3,126,37),'선공',22,True)]),
         ('ORDERD.CHK','TEX02','PAL02',[((257,0,314,26),'후공',20,True),((315,0,374,26),'선공',20,True),
             ((252,192,434,255),'상대 타순 설정 중\n잠시 기다려 주세요',17,False)]),
-        ('GAME2D.CHK','TEX40','PAL40',[((0,0,108,36),'빠름!',29,True),((0,36,108,72),'늦음!',29,True),
-            ((0,74,84,108),'조금',26,True),((0,108,108,128),'타이밍',16,True)]),
+        ('GAME2D.CHK','TEX40','PAL40',[((0,0,108,36),'빠름!',29,'keep'),((0,36,108,72),'늦음!',29,'keep'),
+            ((0,74,84,108),'조금',26,'keep'),((0,108,108,128),'타이밍',16,'keep')]),
         ('GAME2D.CHK','TEX46','PAL46',[
-            ((0,0,100,27),'세이프',22,True),((101,0,221,27),'아웃',22,True),
-            ((0,27,100,54),'페어',22,True),((104,27,235,54),'파울',22,True),
-            ((0,54,247,82),'인필드 플라이',22,True),((0,82,255,110),'인정 2루타',22,True),
-            ((0,110,109,137),'타임',22,True),((110,110,248,137),'공수 교대',22,True),
-            ((0,137,199,165),'경기 종료',22,True),((0,165,123,194),'무승부',22,True),
-            ((125,165,254,194),'투구 연습',22,True)]),
+            ((0,0,100,27),'세이프',22,'keep'),((101,0,221,27),'아웃',22,'keep'),
+            ((0,27,100,54),'페어',22,'keep'),((104,27,235,54),'파울',22,'keep'),
+            ((0,54,247,82),'인필드 플라이',22,'keep'),((0,82,255,110),'인정 2루타',22,'keep'),
+            ((0,110,109,137),'타임',22,'keep'),((110,110,248,137),'공수 교대',22,'keep'),
+            ((0,137,199,165),'경기 종료',22,'keep'),((0,165,123,194),'무승부',22,'keep'),
+            ((125,165,254,194),'투구 연습',22,'keep')]),
         ('BBMENU.CHK','TEX01','PAL01',[((0,0,33,16),'좌투',14,True),((0,16,33,32),'우투',14,True)]),
     ]
     # The badge icon remains to the left of each text rectangle.
@@ -199,7 +234,7 @@ def apply(replacement):
         ('GAME2D.CHK','TEX16','PAL16',[((71,99,88,119),'월',16,True),((88,99,105,119),'일',16,True)]),
         ('GAME2D.CHK','TEX14','PAL14',[((30,0,99,20),'조작 안내',14,True)]),
         ('GAME2D.CHK','TEX34','PAL34',[((0,0,187,26),'이 타석의 작전',22,True),((112,68,220,96),'공격 작전',23,True),((112,97,220,125),'수비 작전',23,True)]),
-        ('GAME2D.CHK','TEX37','PAL37',[((41,90,87,110),'전력',18,True)]),
+        ('GAME2D.CHK','TEX37','PAL37',[((40,88,92,112),'전력',18,True)]),
         ('GEBACK061.CHK','TEX00','PAL00',[((305,3,496,26),'상위 2개 팀 진출',18,True,(310,5)),((18,124,208,145),'1패까지는 가능',18,True,(20,126))]),
         ('GEBACK059.CHK','TEX00','PAL00',[((35,7+i*35,289,34+i*35),'1라운드 '+s+'조',20,True,(37,9+i*35)) for i,s in enumerate('ABCD')]+[((340,27,476,47),'2라운드',18,True,(343,28)),((340,99,476,119),'2라운드',18,True,(343,100))]),
         ('GEBACK060.CHK','TEX00','PAL00',[((34,29,287,52),'2라운드 1조',20,True,(36,30)),((34,101,287,123),'2라운드 2조',20,True,(36,102)),((376,65,486,86),'결승 라운드',18,False,(378,66))]),

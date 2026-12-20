@@ -178,6 +178,8 @@ def main():
     patch_menu_textures(replacement)
     from mode_textures import apply as patch_mode_textures
     mode_atlases=patch_mode_textures(replacement)
+    from logo_textures import apply as patch_logo_textures
+    patch_logo_textures(replacement)      # 이슈 #2: 타이틀·모드 선택 로고
     from team_marks import apply as patch_team_marks
     patch_team_marks(replacement)
     for name in ['BBFONT.CHK','MENU2D.CHK','BBFONTG.CHK','KFONT.CHK']:

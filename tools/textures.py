@@ -9,6 +9,7 @@ import swz
 
 def decode(tex,pal):
     w,h=struct.unpack_from('<HH',tex,112);psm=tex[116]
+    tex=tex[:160+(w*h if psm==19 else w*h//2)]      # 밉맵이 붙은 텍스처는 최상위 단계만
     a=np.frombuffer(tex[160:],dtype=np.uint8)
     if psm==20:
         a=swz.unswizzle4(tex[160:],w,h).reshape(-1) if tex[119] else np.stack([a&15,a>>4],axis=1).reshape(-1)

@@ -17,6 +17,12 @@ MAP={
  'チェリーカーブ':'체리 커브',
  'ツーシームファスト':'투심 패스트',
  'イーファスピッチ':'이퓨스 피치',
+ 'チェンジアップ':'체인지업',
+ 'シンキングファスト':'싱킹 패스트',
+ 'カーブ':'커브',
+ 'スクリュー':'스크루',
+ 'フォーク':'포크',
+ '高速シンカー':'고속 싱커',
 }
 
 def translations():return MAP
@@ -24,7 +30,7 @@ def translations():return MAP
 def spans(data):
     out=[]
     for ja,ko in MAP.items():
-        for m in re.finditer(rb'\+\x00\x03.('+re.escape(ja.encode('cp932'))+rb')\x00',data,re.S):
+        for m in re.finditer(rb'\+\x00(?:[\x02\x03].)?('+re.escape(ja.encode('cp932'))+rb')\x00',data,re.S):
             s=m.start(1);e=m.end(1)
             while e<len(data) and data[e]==0:e+=1
             out.append((s,e,ja,ko))

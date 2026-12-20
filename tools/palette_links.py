@@ -28,9 +28,11 @@ def resolve(d,texture):
         if n in pals:
             b=pals[n];assert len(b)-160 in ([64,1024] if tex[116]==20 else [1024]),(texture,n)
             return b
-    normalized=lambda b:re.sub(rb'_CP[48]_',b'_',b)
+    normalized=lambda b:re.sub(rb'_cp[48](?=\.bin$)',b'',re.sub(rb'_CP[48]_',b'_',b),flags=re.I)
     matches=[b for b in pals.values() if normalized(b[36:112].split(b'\0')[0])==normalized(key)]
     if len(matches)==1:return matches[0]
+    if key.startswith(b'GAME_COMte_situtelop_') and len(pals)==1:
+        return next(iter(pals.values()))      # 중계 자막 팀명: 파일 하나의 PAL00을 6장이 함께 쓴다
     if key.startswith(b'GAME_GMsitutelop_'):
         return external_palette('GTLPTA00.CHK','PAL00')
     if b'_GMmvp_deban_turn_' in key and 'PAL02' in pals:
@@ -41,4 +43,18 @@ def resolve(d,texture):
         return pals['0000P']
     if key.startswith(b'ENDING_sr_') and 'SR002P' in pals:
         return pals['SR002P']
+    # 구장 광고판 묶음(spo00~08, labkan00~04 등)은 번호만 다른 첫 판의 팔레트를 함께 쓴다.
+    fam=lambda b:re.sub(rb'\d+',b'#',normalized(b))
+    num=lambda b:int((re.findall(rb'(\d+)',normalized(b)) or [b'0'])[-1])
+    cands=[b for b in pals.values() if fam(b[36:112].split(b'\0')[0])==fam(key)]
+    if cands:
+        lo=[b for b in cands if num(b[36:112].split(b'\0')[0])<=num(key)] or cands
+        return max(lo,key=lambda b:num(b[36:112].split(b'\0')[0]))
+    if key.startswith(b'GROUND_') and tex[116]==20:
+        # 이름으로 짝이 안 맞는 구장 4비트 간판은 같은 구장의 16색 팔레트 중 가장 가까운 것을 쓴다.
+        p4=[(n,b) for n,b in pals.items() if len(b)-160==64 and b[36:112].split(bytes(1))[0].startswith(key[:9])]
+        if p4:
+            tn=int(texture) if texture.isdigit() else 10**6
+            lo=[x for x in p4 if x[0].isdigit() and int(x[0])<=tn] or p4
+            return max(lo,key=lambda x:int(x[0]) if x[0].isdigit() else -1)[1]
     raise ValueError(('Unresolved palette',texture,key,list(pals)))

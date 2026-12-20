@@ -1,11 +1,11 @@
 {
-  "version": "v1.7",
-  "date": "2026-11-24",
+  "version": "v1.9",
+  "date": "2026-12-20",
   "game": "Pro Yakyuu Spirits 6 (Japan)",
   "platform": "PS2",
   "serial": "SLPM-55158",
-  "asset": "ProYakyuuSpirits6_PS2_KO_v1.7.xdelta",
-  "xdelta_options": "xdelta3 3.1.0 -e -9 -S none -A",
+  "asset": "ProYakyuuSpirits6_PS2_KO_v1.9.xdelta",
+  "xdelta_options": "xdelta3 -e",
   "source": {
     "bytes": 4424990720,
     "md5": "3c879d2082b2406dae1bfb71eab9b6d7",
@@ -14,22 +14,24 @@
   },
   "output": {
     "bytes": 4424990720,
-    "md5": "ddc0f99ea872ad8999390806486cb0b1",
-    "sha1": "e18044c71cc53c5b022e087e5a62bf5f8320564e",
-    "sha256": "366a4d1cb526bd8a1435a5fe32d48b275e3b2f8a40660a52f18b906651b4cb14"
+    "sha256": "2e970ac32b570471f40443b9e2f761bdb5d8f0384092e13cd87be3448479c4ec"
   },
   "patch": {
-    "bytes": 3569408,
-    "md5": "32cf9290711426d82603f533591678f9",
-    "sha1": "82575a7140cb1d0860f8c54ecc196f1c1da11845",
-    "sha256": "cf5d67802a24cd4c6b14628690fdd4a43d9f518bb28557203c4876df1a928dfb"
+    "bytes": 4707637,
+    "sha256": "e98513f7f658fb6cd1e63516e204895e3a182da2732ae1e15cb658231c5e0ec9"
   },
   "roundtrip_verified": true,
   "runtime_verified": true,
-  "runtime_scope": "v1.7: fresh boot in PCSX2, Utility > Team arrange menu and Trade screen checked on screen (trade header/결정, fielder count labels). ELF identical to v1.2.",
+  "runtime_scope": "v1.9 general build in PCSX2: title, mode select, main menu, interleague intro (Hawks vs BayStars), Yokohama night scoreboard. Dub build not run. ELF identical to v1.2.",
   "widescreen_pnach": {
     "name": "SLPM-55158_EE6AB56C.pnach",
     "elf_crc": "EE6AB56C",
-    "sha256": "532995522bf58976b998139dcc246fda29683b26e5df48fb7945cd0e5235d8a7"
+    "sha256": "26004883177da9080f3174587e36e9ffd81c05455c73bb9c8c127a50487db408"
+  },
+  "dub": {
+    "asset": "ProYakyuuSpirits6_PS2_KO_v1.9_dub.xdelta",
+    "bytes": 1666315111,
+    "sha256": "872882b8a4ccd82b0e1682c7522d2075a284ef572b18f364ed68b897f16da5b1",
+    "output_sha256": "6fb32a4b0a861954c93224a50e169def5cd585b1ce8c34264bdd3beeed0dcca9"
   }
 }
